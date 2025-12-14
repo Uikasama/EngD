@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Self-Checkout D (Low Contrast + Low Information Density)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #0f172a;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+<script type="text/babel">
+/* -------------------------
+   Data: 8 items
+------------------------- */
+const ITEMS = [
+  {
+    id: 1,
+    name: "Organic Whole Milk (1L)",
+    price: 18.5,
+    status: "normal",
+    icon: "🥛",
+    origin: "Inner Mongolia Pasture",
+    shelf: "Refrigerated Area A3",
+    expireHint: "Shelf life: 15 days"
+  },
+  {
+    id: 2,
+    name: "Whole Wheat Sliced Bread",
+    price: 6.8,
+    status: "expiring",
+    icon: "🍞",
+    origin: "In-store Bakery",
+    shelf: "Bread Cabinet B2",
+    expireHint: "Expires tomorrow"
+  },
+  {
+    id: 3,
+    name: "Low-fat Strawberry Yogurt (4×100g)",
+    price: 12.9,
+    status: "expiring",
+    icon: "🍓",
+    origin: "Baoding Factory, Hebei",
+    shelf: "Refrigerated Area A1",
+    expireHint: "2 days remaining"
+  },
+  {
+    id: 4,
+    name: "Original Soda Crackers",
+    price: 8.5,
+    status: "normal",
+    icon: "🍪",
+    origin: "Guangdong Snack Section",
+    shelf: "Shelf C5",
+    expireHint: "Shelf life: 90 days"
+  },
+  {
+    id: 5,
+    name: "Imported Dark Chocolate 72%",
+    price: 28.0,
+    status: "expiring",
+    icon: "🍫",
+    origin: "Belgium Import Area",
+    shelf: "Shelf D1",
+    expireHint: "Best-before approaching"
+  },
+  {
+    id: 6,
+    name: "Fresh Fuji Apples (500g)",
+    price: 9.9,
+    status: "normal",
+    icon: "🍎",
+    origin: "Yantai Orchard, Shandong",
+    shelf: "Fruits Area F1",
+    expireHint: "Shelf life: 5 days"
+  },
+  {
+    id: 7,
+    name: "Organic Shanghai Bok Choy (300g)",
+    price: 4.5,
+    status: "expiring",
+    icon: "🥬",
+    origin: "Yunnan Eco Farm",
+    shelf: "Vegetable Area V3",
+    expireHint: "Expires tonight"
+  },
+  {
+    id: 8,
+    name: "Free-range Eggs (12 pcs)",
+    price: 15.8,
+    status: "normal",
+    icon: "🥚",
+    origin: "Guangxi Free-range Farm",
+    shelf: "Fresh Food Area E2",
+    expireHint: "Shelf life: 20 days"
+  }
+];
+
+/* -------------------------
+   Theme: D = Low contrast + Low information density
+------------------------- */
+const THEME = {
+  lowContrast: {
+    appBg: "#f8fafc",
+    frameBorder: "#e2e8f0",
+    headerBg: "#e5e7eb",
+    headerText: "#4b5563",
+    headerBorder: "#e5e7eb",
+    taskBg: "#f1f5f9",
+    taskText: "#475569",
+    listCardBorder: "#e5e7eb",
+    nameText: "#475569",
+    priceText: "#475569",
+
+    expTagBg: "#e5e7eb",
+    expTagBorder: "1px solid #d1d5db",
+    expTagText: "#6b7280",
+
+    deleteBg: "#e5e7eb",
+    deleteText: "#4b5563",
+    confirmBg: "#22c55e"
+  }
+};
+
+/* -------------------------
+   App (Condition D)
+------------------------- */
+function App() {
+  const [items, setItems] = React.useState(ITEMS);
+  const [errorDeleteCount, setErrorDeleteCount] = React.useState(0);
+  const [hasStarted, setHasStarted] = React.useState(false);
+  const [resultData, setResultData] = React.useState(null);
+  const startTimeRef = React.useRef(null);
+
+  const theme = THEME.lowContrast;
+
+  const handleStart = () => {
+    setHasStarted(true);
+    startTimeRef.current = Date.now();
+  };
+
+  const handleDelete = (id) => {
+    setItems(prev => {
+      const t = prev.find(i => i.id === id);
+      if (t && t.status === "normal") {
+        setErrorDeleteCount(c => c + 1);
+      }
+      return prev.filter(i => i.id !== id);
+    });
+  };
+
+  const handleConfirm = () => {
+    const end = Date.now();
+    const start = startTimeRef.current ?? end;
+    const duration = ((end - start) / 1000).toFixed(2);
+    const remaining = items.filter(i => i.status === "expiring").length;
+    setResultData({
+      duration,
+      errorDeleteCount,
+      remaining
+    });
+  };
+
+  const totalPrice = items.reduce((sum, i) => sum + i.price, 0).toFixed(2);
+
+  const showMetaLines = false;
+  const showSecondaryTags = false;
+  const showAdBanner = false;
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        height: "calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom))",
+        maxWidth: 480,
+        margin: "0 auto",
+        backgroundColor: theme.appBg,
+        borderLeft: "1px solid " + theme.frameBorder,
+        borderRight: "1px solid " + theme.frameBorder,
+        position: "relative"
+      }}
+    >
+      <header
+        style={{
+          padding: "12px 16px",
+          backgroundColor: theme.headerBg,
+          borderBottom: "1px solid " + theme.headerBorder,
+          color: theme.headerText,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <div style={{ fontSize: 18, fontWeight: 600 }}>Self-Checkout</div>
+        <div style={{ opacity: 0.6 }}>?</div>
+      </header>
+
+      <section
+        style={{
+          padding: "10px 16px",
+          backgroundColor: theme.taskBg,
+          borderBottom: "1px solid " + theme.headerBorder,
+          fontSize: 13,
+          color: theme.taskText
+        }}
+      >
+        Please delete all items marked “Expiring”, then click “Confirm Checkout” at the bottom.
+      </section>
+
+      <main
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          padding: "14px"
+        }}
+      >
+        {items.map(item => (
+          <div
+            key={item.id}
+            style={{
+              padding: 14,
+              marginBottom: 14,
+              backgroundColor: "#ffffff",
+              borderRadius: 12,
+              border: "1px solid " + theme.listCardBorder,
+              display: "flex",
+              gap: 14
+            }}
+          >
+            <div
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 10,
+                backgroundColor: "#f1f5f9",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                fontSize: 28,
+                flexShrink: 0
+              }}
+            >
+              {item.icon}
+            </div>
+
+            <div style={{ flex: 1 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: 6
+                }}
+              >
+                <span style={{ color: theme.nameText, fontWeight: 600, fontSize: 15 }}>
+                  {item.name}
+                </span>
+                <span style={{ color: theme.priceText, fontWeight: 700 }}>
+                  ¥{item.price.toFixed(1)}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  marginTop: 4,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center"
+                }}
+              >
+                <div style={{ display: "flex", gap: 4 }}>
+                  {item.status === "expiring" && (
+                    <span
+                      style={{
+                        padding: "2px 8px",
+                        backgroundColor: theme.expTagBg,
+                        border: theme.expTagBorder,
+                        borderRadius: 999,
+                        fontSize: 11,
+                        color: theme.expTagText,
+                        fontWeight: 600
+                      }}
+                    >
+                      ⚠ Expiring
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  onClick={() => handleDelete(item.id)}
+                  style={{
+                    backgroundColor: theme.deleteBg,
+                    color: theme.deleteText,
+                    border: "none",
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    cursor: "pointer",
+                    fontSize: 11,
+                    fontWeight: 600
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </main>
+
+      <footer
+        style={{
+          padding: "12px 16px",
+          borderTop: "1px solid " + theme.frameBorder,
+          backgroundColor: theme.appBg,
+          paddingBottom: "calc(12px + env(safe-area-inset-bottom))"
+        }}
+      >
+        <button
+          onClick={handleConfirm}
+          style={{
+            width: "100%",
+            padding: "12px",
+            borderRadius: 999,
+            backgroundColor: theme.confirmBg,
+            color: "#ffffff",
+            fontSize: 15,
+            fontWeight: 700,
+            border: "none",
+            cursor: "pointer"
+          }}
+        >
+          Confirm Checkout (¥{totalPrice})
+        </button>
+      </footer>
+
+      {!hasStarted && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 99
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              width: "85%",
+              maxWidth: 360,
+              padding: 22,
+              borderRadius: 18,
+              boxShadow: "0 12px 30px rgba(0,0,0,0.3)"
+            }}
+          >
+            <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 10 }}>
+              Test Instructions
+            </div>
+
+            <div style={{ fontSize: 13, lineHeight: 1.6, color: "#4b5563" }}>
+              Task:
+              <br />1. Delete all items marked “Expiring”;
+              <br />2. Then click the “Confirm Checkout” button.
+              <br />
+              <span style={{ color: "#dc2626", fontWeight: 700 }}>
+                3. After completing the task, please screenshot the data and upload it to Wenjuanxing.
+              </span>
+            </div>
+
+            <button
+              onClick={handleStart}
+              style={{
+                width: "100%",
+                marginTop: 16,
+                padding: 10,
+                backgroundColor: "#2563eb",
+                borderRadius: 999,
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: 14,
+                border: "none",
+                cursor: "pointer"
+              }}
+            >
+              Confirm and Start
+            </button>
+          </div>
+        </div>
+      )}
+
+      {resultData && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 100
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#ffffff",
+              width: "85%",
+              maxWidth: 380,
+              padding: 24,
+              borderRadius: 22,
+              boxShadow: "0 12px 30px rgba(0,0,0,0.3)"
+            }}
+          >
+            <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>
+              Results
+            </div>
+
+            <div style={{ fontSize: 15, lineHeight: 1.8 }}>
+              <div>Completion Time: {resultData.duration} seconds</div>
+              <div>Mistaken Deletions: {resultData.errorDeleteCount}</div>
+              <div>Remaining Expiring Items: {resultData.remaining}</div>
+            </div>
+
+            <div
+              style={{
+                marginTop: 10,
+                fontWeight: 700,
+                color: "#d60000",
+                fontSize: 15
+              }}
+            >
+              Please screenshot this data and upload it to Wenjuanxing.
+            </div>
+
+            <button
+              onClick={() => setResultData(null)}
+              style={{
+                width: "100%",
+                marginTop: 18,
+                padding: 10,
+                backgroundColor: "#2563eb",
+                borderRadius: 999,
+                color: "#ffffff",
+                fontSize: 15,
+                fontWeight: 700,
+                border: "none",
+                cursor: "pointer"
+              }}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
+
